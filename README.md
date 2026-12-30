@@ -16,10 +16,8 @@ A Windows desktop application for managing a small grocery store. It is designed
 offline-store-manager/
 ├── README.md
 ├── requirements.txt
-├── .gitignore
 ├── src/
 │   └── store_manager/
-│       ├── __init__.py
 │       ├── main.py        # Application entry point
 │       ├── ui.py          # Screens, navigation and dialogs
 │       ├── database.py    # SQLite connection, setup and operations
