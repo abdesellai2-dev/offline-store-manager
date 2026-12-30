@@ -491,6 +491,29 @@ def deactivate_cashier(
         )
 
 
+def activate_cashier(
+    conn: sqlite3.Connection,
+    owner_session_id: int,
+    cashier_id: int,
+) -> None:
+    """Reactivate a previously deactivated cashier account. Requires Owner."""
+    now = db.utc_now()
+    with db.transaction(conn):
+        owner = _require_owner(conn, owner_session_id)
+        _get_cashier_row(conn, cashier_id)
+        conn.execute(
+            "UPDATE users SET is_active = 1, updated_at = ? WHERE user_id = ? AND role = 'CASHIER'",
+            (now, cashier_id),
+        )
+        _write_audit(
+            conn,
+            owner.user_id,
+            "CASHIER_REACTIVATED",
+            entity_type="USER",
+            entity_id=cashier_id,
+        )
+
+
 def reset_cashier_password(
     conn: sqlite3.Connection,
     owner_session_id: int,

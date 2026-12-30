@@ -84,6 +84,26 @@ class SellableProduct:
 
 
 @dataclass(frozen=True)
+class SalePreviewLine:
+    """A cashier-safe line preview returned before committing checkout."""
+
+    product_id: int
+    product_name: str
+    unit: str
+    quantity: Decimal
+    selling_price_da: Decimal
+    line_total_da: Decimal
+
+
+@dataclass(frozen=True)
+class SalePreview:
+    """Non-persistent checkout quote; stock is never included."""
+
+    items: tuple[SalePreviewLine, ...]
+    total_da: Decimal
+
+
+@dataclass(frozen=True)
 class SaleLine:
     sale_item_id: int
     product_id: int
@@ -119,6 +139,7 @@ class RefundableSaleLine:
     remaining_quantity: Decimal
     selling_price_da: Decimal
     original_line_total_da: Decimal
+    remaining_refundable_amount_da: Decimal
 
 
 @dataclass(frozen=True)
@@ -188,6 +209,66 @@ def search_sellable_products(
         )
         for row in rows
     ]
+
+
+def preview_sale(
+    conn: sqlite3.Connection,
+    session_id: int,
+    items: Iterable[SaleItemRequest],
+) -> SalePreview:
+    """Validate a pending bill and return authoritative rounded line totals.
+
+    This operation does not write to the database. The UI uses it to display
+    totals before checkout. ``complete_sale`` repeats all checks inside its
+    write transaction, so a stale preview can never authorize a sale.
+    Available stock is deliberately never returned or included in errors.
+    """
+    requests = _normalize_sale_requests(items)
+    _require_permission(conn, session_id, "CAISSE")
+
+    preview_lines: list[SalePreviewLine] = []
+    total_centi = 0
+    for product_id, requested_quantity in requests:
+        row = conn.execute(
+            """SELECT name, unit, quantity_base, selling_price_centi, is_active
+               FROM products WHERE product_id = ?""",
+            (product_id,),
+        ).fetchone()
+        if row is None or row[4] != 1:
+            raise ProductUnavailableError("One or more products are unavailable")
+
+        name, unit, available_base, selling_price, _ = row
+        unit = str(unit)
+        quantity_base = _quantity_to_base(
+            requested_quantity, unit, "sale quantity"
+        )
+        if quantity_base <= 0:
+            raise ValueError("sale quantity must be greater than zero")
+        if quantity_base > int(available_base):
+            raise InsufficientStockError("Requested quantity is unavailable")
+
+        line_total_centi = _line_amount_centi(
+            quantity_base, int(selling_price), unit
+        )
+        total_centi += line_total_centi
+        if total_centi > _MAX_MONEY_CENTI:
+            raise ValueError("sale total is too large")
+
+        preview_lines.append(
+            SalePreviewLine(
+                product_id=product_id,
+                product_name=str(name),
+                unit=unit,
+                quantity=_base_to_quantity(quantity_base, unit),
+                selling_price_da=_centi_to_da(int(selling_price)),
+                line_total_da=_centi_to_da(line_total_centi),
+            )
+        )
+
+    return SalePreview(
+        items=tuple(preview_lines),
+        total_da=_centi_to_da(total_centi),
+    )
 
 
 def complete_sale(
@@ -431,6 +512,9 @@ def get_sale_for_refund(
                 remaining_quantity=_base_to_quantity(remaining_base, unit),
                 selling_price_da=_centi_to_da(int(row[5])),
                 original_line_total_da=_centi_to_da(int(row[6])),
+                remaining_refundable_amount_da=_centi_to_da(
+                    max(0, int(row[6]) - int(row[8]))
+                ),
             )
         )
     return RefundableSale(
@@ -440,6 +524,56 @@ def get_sale_for_refund(
         total_da=_centi_to_da(int(sale[3])),
         items=tuple(sale_lines),
     )
+
+
+def preview_refund_total(
+    sale: RefundableSale,
+    items: Iterable[RefundItemRequest],
+) -> Decimal:
+    """Return the exact refund total for selected lines without writing data.
+
+    ``sale`` must be obtained through ``get_sale_for_refund``. The operation
+    uses the original selling-price snapshots and remaining refundable amount.
+    ``process_refund`` validates everything again inside its transaction.
+    """
+    requests = _normalize_refund_requests(items)
+    lines_by_id = {line.sale_item_id: line for line in sale.items}
+    total_centi = 0
+
+    for sale_item_id, requested_quantity in requests:
+        line = lines_by_id.get(sale_item_id)
+        if line is None:
+            raise SaleItemNotFoundError(
+                f"Sale item {sale_item_id} does not belong to this receipt"
+            )
+
+        requested_base = _quantity_to_base(
+            requested_quantity, line.unit, "refund quantity"
+        )
+        remaining_base = _quantity_to_base(
+            line.remaining_quantity, line.unit, "remaining refundable quantity"
+        )
+        if requested_base <= 0:
+            raise ValueError("refund quantity must be greater than zero")
+        if requested_base > remaining_base:
+            raise RefundLimitError("Requested quantity exceeds the refundable quantity")
+
+        remaining_amount_centi = _money_to_centi(
+            line.remaining_refundable_amount_da, "remaining refundable amount"
+        )
+        selling_price_centi = _money_to_centi(
+            line.selling_price_da, "original selling price"
+        )
+        if requested_base == remaining_base:
+            line_refund_centi = remaining_amount_centi
+        else:
+            line_refund_centi = min(
+                remaining_amount_centi,
+                _line_amount_centi(requested_base, selling_price_centi, line.unit),
+            )
+        total_centi += line_refund_centi
+
+    return _centi_to_da(total_centi)
 
 
 def process_refund(

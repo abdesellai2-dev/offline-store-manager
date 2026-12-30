@@ -27,6 +27,8 @@ offline-store-manager/
 │       └── reports.py     # Sales history, profit and exports
 └── tests/
     └── test_database.py   # Database tests
+    └── test_auth.py       # Auth tests
+    └── test_inventory.py  # Inventory tests
 ```
 
 ## Installation (Windows)
