@@ -2475,11 +2475,13 @@ class StockManagementPage(QWidget):
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setStretchLastSection(False)
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for column in (1, 2, 3, 4, 5, 6):
-            self.table.horizontalHeader().setSectionResizeMode(
-                column, QHeaderView.ResizeMode.ResizeToContents
-            )
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for column in (1, 2, 3, 4, 5):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
+        # Keep enough room for two consistently sized action buttons.
+        header.setSectionResizeMode(6, QHeaderView.ResizeMode.Fixed)
+        self.table.setColumnWidth(6, 190)
         root.addWidget(self.table, 1)
 
         self.search_input.textChanged.connect(self.refresh)
@@ -2534,11 +2536,17 @@ class StockManagementPage(QWidget):
 
             actions = QWidget()
             action_layout = QHBoxLayout(actions)
-            action_layout.setContentsMargins(4, 2, 4, 2)
-            action_layout.setSpacing(5)
+            action_layout.setContentsMargins(6, 4, 6, 4)
+            action_layout.setSpacing(8)
+            action_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
             edit_button = QPushButton("Edit")
+            edit_button.setMinimumSize(74, 34)
+            edit_button.setMaximumHeight(36)
             edit_button.setToolTip("Edit product details, prices or record a restock")
             delete_button = QPushButton("Delete")
+            delete_button.setMinimumSize(84, 34)
+            delete_button.setMaximumHeight(36)
             delete_button.setToolTip("Archive this product while preserving its history")
             edit_button.clicked.connect(
                 lambda checked=False, product_id=product.product_id: self._edit_product(product_id)
@@ -2549,6 +2557,7 @@ class StockManagementPage(QWidget):
             action_layout.addWidget(edit_button)
             action_layout.addWidget(delete_button)
             self.table.setCellWidget(row, 6, actions)
+            self.table.setRowHeight(row, 46)
 
         self.result_label.setText(f"{len(products)} active product(s)")
         self._update_selection_actions()
