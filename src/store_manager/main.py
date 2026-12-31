@@ -15,10 +15,11 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from PySide6.QtCore import QLockFile, QStandardPaths
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from . import auth, database as db
-from .ui import ApplicationController, OwnerSetupDialog
+from .ui import APP_STYLESHEET, ApplicationController, OwnerSetupDialog
 
 
 ORGANIZATION_NAME = "OfflineStoreManager"
@@ -122,6 +123,9 @@ def run() -> int:
     app.setApplicationName(APPLICATION_NAME)
     app.setApplicationDisplayName("Offline Store Manager")
     app.setStyle("Fusion")
+    # Apply the selected theme and font before any setup/login dialogs are shown.
+    app.setStyleSheet(APP_STYLESHEET)
+    app.setFont(QFont("Berthold Block", 10))
 
     try:
         paths = resolve_application_paths()

@@ -51,112 +51,146 @@ from . import auth, database as db, inventory, reports, sales
 
 APP_STYLESHEET = """
 QWidget {
-    background: #f5f7fa;
-    color: #172033;
-    font-family: "Segoe UI", sans-serif;
+    background: #FFF2DF;
+    color: #3E2522;
+    font-family: "Berthold Block";
     font-size: 10pt;
 }
 QFrame#header {
-    background: #ffffff;
-    border-bottom: 1px solid #e2e8f0;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                                stop:0 #FFF2DF, stop:1 #FFE0B2);
+    border-bottom: 1px solid #D3A376;
 }
 QFrame#sidebar {
-    background: #ffffff;
-    border-right: 1px solid #e2e8f0;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #3E2522, stop:1 #8C6E63);
+    border-right: 1px solid #8C6E63;
+}
+QFrame#sidebar QLabel {
+    color: #FFF2DF;
 }
 QLabel#appTitle {
+    font-family: "Berthold Block";
     font-size: 16pt;
     font-weight: 700;
-    color: #172033;
+    color: #3E2522;
 }
 QLabel#pageTitle {
+    font-family: "Berthold Block";
     font-size: 17pt;
-    font-weight: 650;
+    font-weight: 700;
+    color: #3E2522;
 }
 QLabel#muted {
-    color: #64748b;
+    color: #8C6E63;
+}
+QFrame#sidebar QLabel#muted {
+    color: #FFE0B2;
 }
 QLabel#roleBadge {
-    background: #e8eefc;
-    color: #294b91;
+    background: #D3A376;
+    color: #3E2522;
     border-radius: 8px;
     padding: 5px 9px;
-    font-weight: 600;
+    font-weight: 700;
 }
-QLineEdit {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
+QLineEdit, QComboBox, QDateEdit, QDoubleSpinBox, QSpinBox {
+    background: #FFF2DF;
+    color: #3E2522;
+    border: 1px solid #D3A376;
     border-radius: 6px;
-    padding: 9px 10px;
-    selection-background-color: #bfdbfe;
+    padding: 8px 10px;
+    selection-background-color: #D3A376;
+    selection-color: #3E2522;
 }
-QLineEdit:focus {
-    border: 1px solid #3b82f6;
-}
-QDoubleSpinBox {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    padding: 5px;
+QLineEdit:focus, QComboBox:focus, QDateEdit:focus,
+QDoubleSpinBox:focus, QSpinBox:focus {
+    border: 2px solid #8C6E63;
 }
 QTableWidget {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: #FFF2DF;
+    color: #3E2522;
+    border: 1px solid #D3A376;
     border-radius: 8px;
-    gridline-color: #eef2f7;
-    selection-background-color: #e7effd;
-    selection-color: #172033;
+    gridline-color: #FFE0B2;
+    selection-background-color: #FFE0B2;
+    selection-color: #3E2522;
+    alternate-background-color: #FFE0B2;
 }
 QHeaderView::section {
-    background: #f1f5f9;
-    color: #334155;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 #FFE0B2, stop:1 #D3A376);
+    color: #3E2522;
     border: none;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid #8C6E63;
     padding: 8px;
-    font-weight: 650;
+    font-weight: 700;
 }
-QPushButton {
-    background: #e8edf5;
-    border: 1px solid #d5deea;
-    border-radius: 6px;
+/* Every button uses the same warm-brown gradient, including primary buttons. */
+QPushButton, QPushButton#primaryButton {
+    color: #FFF2DF;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                                stop:0 #8C6E63, stop:1 #3E2522);
+    border: 1px solid #8C6E63;
+    border-radius: 7px;
     padding: 8px 13px;
-    font-weight: 600;
+    font-family: "Berthold Block";
+    font-weight: 700;
 }
-QPushButton:hover {
-    background: #dce6f3;
+QPushButton:hover, QPushButton#primaryButton:hover {
+    color: #3E2522;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                                stop:0 #FFE0B2, stop:1 #D3A376);
+    border: 1px solid #8C6E63;
 }
-QPushButton#primaryButton {
-    color: #ffffff;
-    background: #2457a7;
-    border: 1px solid #2457a7;
+QPushButton:pressed, QPushButton#primaryButton:pressed {
+    color: #FFF2DF;
+    background: #3E2522;
+    border: 1px solid #3E2522;
 }
-QPushButton#primaryButton:hover {
-    background: #1d4789;
+QPushButton:disabled, QPushButton#primaryButton:disabled {
+    color: #FFF2DF;
+    background: #8C6E63;
+    border: 1px solid #8C6E63;
 }
 QListWidget {
     background: transparent;
+    color: #FFF2DF;
     border: none;
     outline: none;
     padding: 10px 8px;
 }
 QListWidget::item {
+    color: #FFF2DF;
     min-height: 38px;
     padding: 4px 10px;
     margin: 2px 0;
     border-radius: 6px;
 }
+QListWidget::item:hover {
+    background: rgba(255, 224, 178, 0.22);
+    color: #FFF2DF;
+}
 QListWidget::item:selected {
-    background: #e7effd;
-    color: #1d4f91;
-    font-weight: 650;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                                stop:0 #D3A376, stop:1 #FFE0B2);
+    color: #3E2522;
+    font-weight: 700;
 }
 QStackedWidget QWidget#placeholderPage {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: #FFF2DF;
+    border: 1px solid #D3A376;
     border-radius: 10px;
 }
 QDialog {
-    background: #f5f7fa;
+    background: #FFF2DF;
+    color: #3E2522;
+}
+QToolTip {
+    background: #3E2522;
+    color: #FFF2DF;
+    border: 1px solid #D3A376;
+    padding: 5px;
 }
 """
 
@@ -404,7 +438,7 @@ class CaissePage(QWidget):
 
         # Left side: search results. This only uses the cashier-safe service DTO.
         left = QFrame()
-        left.setStyleSheet("QFrame { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; }")
+        left.setStyleSheet("QFrame { background: #FFF2DF; border: 1px solid #D3A376; border-radius: 9px; }")
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(14, 14, 14, 14)
         left_layout.setSpacing(10)
@@ -440,7 +474,7 @@ class CaissePage(QWidget):
 
         # Right side: pending bill, payment and refund actions.
         right = QFrame()
-        right.setStyleSheet("QFrame { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; }")
+        right.setStyleSheet("QFrame { background: #FFF2DF; border: 1px solid #D3A376; border-radius: 9px; }")
         right_layout = QVBoxLayout(right)
         right_layout.setContentsMargins(14, 14, 14, 14)
         right_layout.setSpacing(10)
@@ -461,7 +495,7 @@ class CaissePage(QWidget):
         right_layout.addWidget(self.bill_table, 1)
 
         payment_frame = QFrame()
-        payment_frame.setStyleSheet("QFrame { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }")
+        payment_frame.setStyleSheet("QFrame { background: #FFE0B2; border: 1px solid #D3A376; border-radius: 8px; }")
         payment_layout = QVBoxLayout(payment_frame)
         payment_layout.setContentsMargins(12, 10, 12, 10)
         payment_layout.setSpacing(8)
@@ -850,9 +884,9 @@ class CaissePage(QWidget):
                     f"<td align='right'>{line_total}</td></tr>"
                 )
             document = QTextDocument()
-            document.setDefaultFont(QFont("Consolas", 9))
+            document.setDefaultFont(QFont("Berthold Block", 9))
             document.setHtml(
-                "<html><body style='font-family:Consolas; font-size:9pt;'>"
+                "<html><body style='font-family:&quot;Berthold Block&quot;; font-size:9pt;'>"
                 "<h3 align='center'>STORE RECEIPT</h3>"
                 f"<p>Receipt: {html.escape(receipt.receipt_number)}<br>"
                 f"Date: {sold_local.strftime('%Y-%m-%d %H:%M:%S')}</p>"
@@ -1062,7 +1096,7 @@ class SalesHistoryPage(QWidget):
 
         filters = QFrame()
         filters.setStyleSheet(
-            "QFrame { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; }"
+            "QFrame { background: #FFF2DF; border: 1px solid #D3A376; border-radius: 9px; }"
         )
         filters_layout = QVBoxLayout(filters)
         filters_layout.setContentsMargins(12, 12, 12, 12)
@@ -1383,7 +1417,7 @@ class SalesHistoryPage(QWidget):
 
         payment_frame = QFrame()
         payment_frame.setStyleSheet(
-            "QFrame { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }"
+            "QFrame { background: #FFE0B2; border: 1px solid #D3A376; border-radius: 8px; }"
         )
         payment_layout = QFormLayout(payment_frame)
         payment_layout.addRow("Bill total", QLabel(_format_da(details.sale.total_da)))
@@ -1473,7 +1507,7 @@ class ProfitPage(QWidget):
 
         filters = QFrame()
         filters.setStyleSheet(
-            "QFrame { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; }"
+            "QFrame { background: #FFF2DF; border: 1px solid #D3A376; border-radius: 9px; }"
         )
         filters_layout = QVBoxLayout(filters)
         filters_layout.setContentsMargins(12, 12, 12, 12)
@@ -1548,7 +1582,7 @@ class ProfitPage(QWidget):
 
         count_card = QFrame()
         count_card.setStyleSheet(
-            "QFrame { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; }"
+            "QFrame { background: #FFF2DF; border: 1px solid #D3A376; border-radius: 9px; }"
         )
         count_layout = QVBoxLayout(count_card)
         count_layout.setContentsMargins(14, 12, 14, 12)
@@ -1587,11 +1621,11 @@ class ProfitPage(QWidget):
         card = QFrame()
         if prominent:
             card.setStyleSheet(
-                "QFrame { background: #eef5ff; border: 1px solid #bfd3f2; border-radius: 9px; }"
+                "QFrame { background: #FFE0B2; border: 1px solid #D3A376; border-radius: 9px; }"
             )
         else:
             card.setStyleSheet(
-                "QFrame { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; }"
+                "QFrame { background: #FFF2DF; border: 1px solid #D3A376; border-radius: 9px; }"
             )
         layout = QVBoxLayout(card)
         layout.setContentsMargins(14, 12, 14, 12)
@@ -1601,9 +1635,9 @@ class ProfitPage(QWidget):
         value_label = QLabel("0.00 DA")
         value_label.setWordWrap(True)
         value_label.setStyleSheet(
-            "font-size: 17pt; font-weight: 750; color: #174b91;"
+            "font-size: 17pt; font-weight: 750; color: #3E2522;"
             if prominent
-            else "font-size: 14pt; font-weight: 700; color: #172033;"
+            else "font-size: 14pt; font-weight: 700; color: #3E2522;"
         )
         layout.addWidget(title_label)
         layout.addWidget(value_label)
@@ -2472,7 +2506,6 @@ class StockManagementPage(QWidget):
             edit_button.setToolTip("Edit product details, prices or record a restock")
             delete_button = QPushButton("Delete")
             delete_button.setToolTip("Archive this product while preserving its history")
-            delete_button.setStyleSheet("color: #991b1b;")
             edit_button.clicked.connect(
                 lambda checked=False, product_id=product.product_id: self._edit_product(product_id)
             )
@@ -2896,10 +2929,6 @@ class CashierManagementPage(QWidget):
             edit_button = QPushButton("Edit")
             reset_button = QPushButton("Reset password")
             state_button = QPushButton("Deactivate" if account.is_active else "Reactivate")
-            if account.is_active:
-                state_button.setStyleSheet("color: #991b1b;")
-            else:
-                state_button.setStyleSheet("color: #166534;")
 
             edit_button.clicked.connect(
                 lambda checked=False, cashier_id=account.user_id: self._edit_cashier(cashier_id)
@@ -3453,8 +3482,8 @@ class MainWindow(QMainWindow):
             item.setForeground(QColor("#991b1b"))
         else:
             item.setText("Warnings")
-            item.setBackground(QColor("#f1f5f9"))
-            item.setForeground(QColor("#334155"))
+            item.setBackground(QColor("#FFE0B2"))
+            item.setForeground(QColor("#3E2522"))
 
     def set_warning_count(self, count: int) -> None:
         """Allow connected screens to update the warning navigation state."""
@@ -3467,8 +3496,8 @@ class MainWindow(QMainWindow):
             item.setForeground(QColor("#991b1b"))
         else:
             item.setText("Warnings")
-            item.setBackground(QColor("#f1f5f9"))
-            item.setForeground(QColor("#334155"))
+            item.setBackground(QColor("#FFE0B2"))
+            item.setForeground(QColor("#3E2522"))
 
     def _open_settings(self) -> None:
         """Open the Owner-only Version 1 settings dialog."""
