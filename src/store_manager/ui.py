@@ -1591,8 +1591,9 @@ class ProfitPage(QWidget):
         metrics.addWidget(gross_card, 2, 0, 1, 2)
 
         count_card = QFrame()
+        count_card.setObjectName("profitMetricCard")
         count_card.setStyleSheet(
-            "QFrame { background: #FFF2DF; border: 1px solid #D3A376; border-radius: 9px; }"
+            "QFrame#profitMetricCard { background: #FFF2DF; border: 1px solid #D3A376; border-radius: 9px; }"
         )
         count_layout = QVBoxLayout(count_card)
         count_layout.setContentsMargins(14, 12, 14, 12)
@@ -1603,7 +1604,10 @@ class ProfitPage(QWidget):
         )
         self.transaction_count_label = QLabel("Sales: 0  ·  Refunds: 0")
         self.transaction_count_label.setWordWrap(True)
-        self.transaction_count_label.setStyleSheet("font-size: 12pt; font-weight: 650;")
+        self.transaction_count_label.setStyleSheet(
+            "font-size: 12pt; font-weight: 650; color: #3E2522; "
+            "background: transparent; border: none; border-radius: 0; padding: 0;"
+        )
         count_layout.addWidget(count_title)
         count_layout.addWidget(self.transaction_count_label)
         count_layout.addStretch(1)
@@ -1632,13 +1636,14 @@ class ProfitPage(QWidget):
         prominent: bool = False,
     ) -> QFrame:
         card = QFrame()
+        card.setObjectName("profitMetricCard")
         if prominent:
             card.setStyleSheet(
-                "QFrame { background: #FFE0B2; border: 1px solid #D3A376; border-radius: 9px; }"
+                "QFrame#profitMetricCard { background: #FFE0B2; border: 1px solid #D3A376; border-radius: 9px; }"
             )
         else:
             card.setStyleSheet(
-                "QFrame { background: #FFF2DF; border: 1px solid #D3A376; border-radius: 9px; }"
+                "QFrame#profitMetricCard { background: #FFF2DF; border: 1px solid #D3A376; border-radius: 9px; }"
             )
         layout = QVBoxLayout(card)
         layout.setContentsMargins(14, 12, 14, 12)
@@ -1652,9 +1657,12 @@ class ProfitPage(QWidget):
         value_label = QLabel("0.00 DA")
         value_label.setWordWrap(True)
         value_label.setStyleSheet(
-            "font-size: 17pt; font-weight: 750; color: #3E2522;"
-            if prominent
-            else "font-size: 14pt; font-weight: 700; color: #3E2522;"
+            (
+                "font-size: 17pt; font-weight: 750; color: #3E2522;"
+                if prominent
+                else "font-size: 14pt; font-weight: 700; color: #3E2522;"
+            )
+            + " background: transparent; border: none; border-radius: 0; padding: 0;"
         )
         layout.addWidget(title_label)
         layout.addWidget(value_label)
