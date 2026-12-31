@@ -1852,6 +1852,41 @@ class ExportImportPage(QWidget):
             raise db.StoreDatabaseError("The active database file path is unavailable")
         return Path(str(row[2])).expanduser().resolve()
 
+    def _choose_save_destination(
+        self,
+        title: str,
+        suggested_name: str,
+        name_filters: list[str],
+        *,
+        selected_filter: str | None = None,
+        default_suffix: str | None = None,
+    ) -> tuple[str | None, str]:
+        """Open a predictable Qt save dialog and return its selected path/filter.
+
+        The non-native dialog avoids desktop portal/file-dialog integration
+        problems seen on some Linux Wayland desktops. It also lets us reliably
+        read the selected filename after the user presses Save.
+        """
+        dialog = QFileDialog(self, title)
+        dialog.setOption(QFileDialog.Option.DontUseNativeDialog, True)
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        dialog.setFileMode(QFileDialog.FileMode.AnyFile)
+        dialog.setNameFilters(name_filters)
+        dialog.setDirectory(str(Path.home()))
+        if selected_filter:
+            dialog.selectNameFilter(selected_filter)
+        if default_suffix:
+            dialog.setDefaultSuffix(default_suffix)
+        dialog.selectFile(suggested_name)
+
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return None, ""
+
+        selected_files = dialog.selectedFiles()
+        if not selected_files or not selected_files[0].strip():
+            raise OSError("The save dialog closed without returning a file path")
+        return selected_files[0], dialog.selectedNameFilter()
+
     def _export_inventory(self) -> None:
         if not self._has_permission("INVENTORY_EXPORT"):
             QMessageBox.warning(self, "Permission denied", "You cannot export the inventory report.")
@@ -1860,15 +1895,21 @@ class ExportImportPage(QWidget):
         file_format = str(self.inventory_format.currentData())
         extension = ".csv" if file_format == "csv" else ".pdf"
         suggested = f"inventory_{datetime.now().astimezone():%Y%m%d_%H%M%S}{extension}"
-        filters = "CSV files (*.csv);;PDF files (*.pdf)"
         selected_filter = "CSV files (*.csv)" if file_format == "csv" else "PDF files (*.pdf)"
-        destination, selected_filter = QFileDialog.getSaveFileName(
-            self,
-            "Save inventory report",
-            suggested,
-            filters,
-            selected_filter,
-        )
+        try:
+            destination, selected_filter = self._choose_save_destination(
+                "Save inventory report",
+                suggested,
+                ["CSV files (*.csv)", "PDF files (*.pdf)"],
+                selected_filter=selected_filter,
+                default_suffix=extension.lstrip("."),
+            )
+        except Exception as error:
+            logging.getLogger("offline_store_manager").exception(
+                "Could not open inventory save dialog"
+            )
+            QMessageBox.critical(self, "Export failed", str(error))
+            return
         if not destination:
             return
 
@@ -1913,19 +1954,54 @@ class ExportImportPage(QWidget):
             return
 
         suggested = f"offline_store_backup_{datetime.now().astimezone():%Y%m%d_%H%M%S}.db"
-        destination, _ = QFileDialog.getSaveFileName(
-            self,
-            "Export complete database",
-            suggested,
-            "SQLite database (*.db)",
-        )
+        try:
+            destination, _ = self._choose_save_destination(
+                "Export complete database",
+                suggested,
+                ["SQLite database (*.db)"],
+                selected_filter="SQLite database (*.db)",
+                default_suffix="db",
+            )
+        except Exception as error:
+            logging.getLogger("offline_store_manager").exception(
+                "Could not open database save dialog"
+            )
+            QMessageBox.critical(self, "Database export failed", str(error))
+            return
         if not destination:
             return
         target = Path(destination).expanduser().with_suffix(".db")
 
         try:
             source = self._active_database_path()
-            saved = db.backup_database(source, target)
+            if target.exists():
+                answer = QMessageBox.question(
+                    self,
+                    "Replace existing backup?",
+                    f"The file already exists:\n{target}\n\nReplace it?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
+                )
+                if answer != QMessageBox.StandardButton.Yes:
+                    return
+                # Create and validate a new backup beside the destination, then
+                # atomically replace the old file only after backup succeeds.
+                import os
+                import tempfile
+                handle, temporary_name = tempfile.mkstemp(
+                    prefix=f".{target.stem}_", suffix=".partial.db", dir=target.parent
+                )
+                os.close(handle)
+                temporary = Path(temporary_name)
+                temporary.unlink(missing_ok=True)
+                try:
+                    saved_temp = db.backup_database(source, temporary)
+                    saved_temp.replace(target)
+                    saved = target
+                finally:
+                    temporary.unlink(missing_ok=True)
+            else:
+                saved = db.backup_database(source, target)
         except Exception as error:
             logging.getLogger("offline_store_manager").exception(
                 "Full database export failed"
