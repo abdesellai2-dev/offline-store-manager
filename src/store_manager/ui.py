@@ -54,7 +54,7 @@ QWidget {
     background: #FFF2DF;
     color: #3E2522;
     font-family: "Berthold Block";
-    font-size: 10pt;
+    font-size: 11pt;
     font-weight: 600;
 }
 QFrame#header {
@@ -466,6 +466,10 @@ class CaissePage(QWidget):
         self.search_message = QLabel("Search by product name or scan a barcode.")
         self.search_message.setObjectName("muted")
         self.search_message.setWordWrap(True)
+        # Keep the helper line as plain text: no rounded outline or input-like frame.
+        self.search_message.setStyleSheet(
+            "QLabel { background: transparent; border: none; padding: 0; margin: 0; }"
+        )
         left_layout.addWidget(self.search_message)
 
         self.results_table = QTableWidget(0, 4)
