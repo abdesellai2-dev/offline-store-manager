@@ -125,7 +125,7 @@ def run() -> int:
     app.setStyle("Fusion")
     # Apply the selected theme and font before any setup/login dialogs are shown.
     app.setStyleSheet(APP_STYLESHEET)
-    app.setFont(QFont("Berthold Block", 10))
+    app.setFont(QFont("Berthold Block", 10, QFont.Weight.DemiBold))
 
     try:
         paths = resolve_application_paths()

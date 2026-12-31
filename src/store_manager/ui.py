@@ -55,6 +55,7 @@ QWidget {
     color: #3E2522;
     font-family: "Berthold Block";
     font-size: 10pt;
+    font-weight: 600;
 }
 QFrame#header {
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
@@ -86,6 +87,7 @@ QLabel#muted {
     background: transparent;
     border: none;
     padding: 0;
+    font-weight: 600;
 }
 QFrame#sidebar QLabel#muted {
     color: #FFE0B2;
@@ -100,6 +102,7 @@ QLabel#roleBadge {
 QLineEdit, QComboBox, QDateEdit, QDoubleSpinBox, QSpinBox {
     background: #FFF2DF;
     color: #3E2522;
+    font-weight: 600;
     border: 1px solid #D3A376;
     border-radius: 6px;
     padding: 8px 10px;
@@ -113,6 +116,7 @@ QDoubleSpinBox:focus, QSpinBox:focus {
 QTableWidget {
     background: #FFF2DF;
     color: #3E2522;
+    font-weight: 600;
     border: 1px solid #D3A376;
     border-radius: 8px;
     gridline-color: #FFE0B2;
@@ -159,6 +163,7 @@ QPushButton:disabled, QPushButton#primaryButton:disabled {
 QListWidget {
     background: transparent;
     color: #FFF2DF;
+    font-weight: 600;
     border: none;
     outline: none;
     padding: 10px 8px;
