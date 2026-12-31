@@ -550,6 +550,9 @@ class CaissePage(QWidget):
         right_layout.addLayout(actions)
         content.addWidget(right, 6)
 
+        # Refresh product matches on every keystroke. Keep barcode auto-add tied
+        # to Enter so a partially typed/scanned barcode cannot add prematurely.
+        self.search_input.textChanged.connect(self._on_search_text_changed)
         self.search_button.clicked.connect(self._search_products)
         self.search_input.returnPressed.connect(self._search_products)
         self.amount_received.valueChanged.connect(self._update_change)
@@ -568,7 +571,11 @@ class CaissePage(QWidget):
         table.setWordWrap(False)
         table.setShowGrid(False)
 
-    def _search_products(self) -> None:
+    def _on_search_text_changed(self, _text: str) -> None:
+        """Show matching products immediately while the cashier types."""
+        self._search_products(allow_barcode_add=False)
+
+    def _search_products(self, allow_barcode_add: bool = True) -> None:
         term = self.search_input.text().strip()
         if not term:
             self.results_table.setRowCount(0)
@@ -584,7 +591,7 @@ class CaissePage(QWidget):
             return
 
         exact_barcode = [product for product in found if product.barcode == term]
-        if len(exact_barcode) == 1:
+        if allow_barcode_add and len(exact_barcode) == 1:
             self._add_product(exact_barcode[0])
             self.search_input.clear()
             self.search_message.setText(f"Added barcode item: {exact_barcode[0].name}")
