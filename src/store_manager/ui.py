@@ -2906,10 +2906,14 @@ class CashierManagementPage(QWidget):
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setStretchLastSection(False)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for column in (1, 2, 3, 4, 5):
+        for column in (1, 2, 3, 4):
             self.table.horizontalHeader().setSectionResizeMode(
                 column, QHeaderView.ResizeMode.ResizeToContents
             )
+        # Reserve enough room for all three cashier actions; otherwise Qt can
+        # compress the buttons into an unreadable, overlapping cell.
+        self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Fixed)
+        self.table.setColumnWidth(5, 355)
         root.addWidget(self.table, 1)
 
         self.search_input.textChanged.connect(self.refresh)
@@ -2966,12 +2970,19 @@ class CashierManagementPage(QWidget):
 
             actions = QWidget()
             action_layout = QHBoxLayout(actions)
-            action_layout.setContentsMargins(4, 2, 4, 2)
-            action_layout.setSpacing(5)
+            action_layout.setContentsMargins(6, 4, 6, 4)
+            action_layout.setSpacing(7)
+            action_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
             edit_button = QPushButton("Edit")
+            edit_button.setMinimumSize(76, 34)
+            edit_button.setMaximumHeight(36)
             reset_button = QPushButton("Reset password")
+            reset_button.setMinimumSize(132, 34)
+            reset_button.setMaximumHeight(36)
             state_button = QPushButton("Deactivate" if account.is_active else "Reactivate")
+            state_button.setMinimumSize(112, 34)
+            state_button.setMaximumHeight(36)
 
             edit_button.clicked.connect(
                 lambda checked=False, cashier_id=account.user_id: self._edit_cashier(cashier_id)
@@ -2987,6 +2998,7 @@ class CashierManagementPage(QWidget):
             action_layout.addWidget(reset_button)
             action_layout.addWidget(state_button)
             self.table.setCellWidget(row, 5, actions)
+            self.table.setRowHeight(row, 46)
 
         active_count = sum(1 for account in accounts if account.is_active)
         inactive_count = len(accounts) - active_count
