@@ -339,8 +339,19 @@ class LoginDialog(QDialog):
         layout.addLayout(form)
 
         self.error_label = QLabel("")
-        self.error_label.setStyleSheet("color: #b91c1c;")
+        self.error_label.setObjectName("loginError")
+        self.error_label.setStyleSheet(
+            "QLabel#loginError {"
+            " color: #B42318;"
+            " background: transparent;"
+            " border: none;"
+            " padding: 2px 1px;"
+            " font-weight: 700;"
+            " }"
+        )
         self.error_label.setWordWrap(True)
+        self.error_label.setMinimumHeight(20)
+        self.error_label.hide()
         layout.addWidget(self.error_label)
 
         actions = QHBoxLayout()
@@ -355,37 +366,63 @@ class LoginDialog(QDialog):
         self.login_button.clicked.connect(self._login)
         self.password_input.returnPressed.connect(self._login)
         self.exit_button.clicked.connect(self.reject)
+        # Clear an old error only when the user edits a field. Programmatic
+        # clearing of the password after a failed attempt must not hide it.
+        self.username_input.textEdited.connect(self._clear_login_error)
+        self.password_input.textEdited.connect(self._clear_login_error)
         self.username_input.setFocus()
+
+    def _show_login_error(self, message: str) -> None:
+        """Show a visible inline error between the password and action buttons."""
+        self.error_label.setText(message)
+        self.error_label.show()
+
+    def _clear_login_error(self, *_args) -> None:
+        """Hide the previous error once the user starts correcting credentials."""
+        self.error_label.clear()
+        self.error_label.hide()
 
     def _login(self) -> None:
         username = self.username_input.text().strip()
         password = self.password_input.text()
         if not username or not password:
-            self.error_label.setText("Enter your username and password.")
+            self._show_login_error("Enter your username and password.")
+            (self.username_input if not username else self.password_input).setFocus()
             return
 
         self.login_button.setEnabled(False)
         try:
             session = auth.login(self.connection, username, password)
         except auth.InvalidCredentialsError:
-            self.error_label.setText("Username or password is incorrect.")
-            self.password_input.clear()
+            self._show_login_error("Wrong username or password. Please try again.")
             self.password_input.setFocus()
-            self.login_button.setEnabled(True)
             return
         except auth.ActiveSessionExistsError as error:
-            self.error_label.setText(str(error))
-            self.login_button.setEnabled(True)
+            self._show_login_error(str(error))
             return
         except (auth.AuthenticationError, ValueError, sqlite3.Error):
             logging.getLogger("offline_store_manager").exception("Login failed")
-            self.error_label.setText("Login could not be completed. Contact the Owner.")
-            self.password_input.clear()
-            self.login_button.setEnabled(True)
+            self._show_login_error(
+                "Login could not be completed. Please try again or contact the Owner."
+            )
+            self.password_input.setFocus()
+            return
+        except Exception:
+            # Never let an unexpected authentication/database exception escape
+            # a Qt signal callback and terminate the desktop application.
+            logging.getLogger("offline_store_manager").exception(
+                "Unexpected error during login"
+            )
+            self._show_login_error(
+                "Login failed unexpectedly. Please try again or contact the Owner."
+            )
+            self.password_input.setFocus()
             return
         finally:
             self.password_input.clear()
+            self.login_button.setEnabled(True)
 
+        self._clear_login_error()
         self.login_succeeded.emit(session)
         self.accept()
 
@@ -1852,6 +1889,41 @@ class ExportImportPage(QWidget):
             raise db.StoreDatabaseError("The active database file path is unavailable")
         return Path(str(row[2])).expanduser().resolve()
 
+    def _choose_save_destination(
+        self,
+        title: str,
+        suggested_name: str,
+        name_filters: list[str],
+        *,
+        selected_filter: str | None = None,
+        default_suffix: str | None = None,
+    ) -> tuple[str | None, str]:
+        """Open a predictable Qt save dialog and return its selected path/filter.
+
+        The non-native dialog avoids desktop portal/file-dialog integration
+        problems seen on some Linux Wayland desktops. It also lets us reliably
+        read the selected filename after the user presses Save.
+        """
+        dialog = QFileDialog(self, title)
+        dialog.setOption(QFileDialog.Option.DontUseNativeDialog, True)
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        dialog.setFileMode(QFileDialog.FileMode.AnyFile)
+        dialog.setNameFilters(name_filters)
+        dialog.setDirectory(str(Path.home()))
+        if selected_filter:
+            dialog.selectNameFilter(selected_filter)
+        if default_suffix:
+            dialog.setDefaultSuffix(default_suffix)
+        dialog.selectFile(suggested_name)
+
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return None, ""
+
+        selected_files = dialog.selectedFiles()
+        if not selected_files or not selected_files[0].strip():
+            raise OSError("The save dialog closed without returning a file path")
+        return selected_files[0], dialog.selectedNameFilter()
+
     def _export_inventory(self) -> None:
         if not self._has_permission("INVENTORY_EXPORT"):
             QMessageBox.warning(self, "Permission denied", "You cannot export the inventory report.")
@@ -1860,15 +1932,21 @@ class ExportImportPage(QWidget):
         file_format = str(self.inventory_format.currentData())
         extension = ".csv" if file_format == "csv" else ".pdf"
         suggested = f"inventory_{datetime.now().astimezone():%Y%m%d_%H%M%S}{extension}"
-        filters = "CSV files (*.csv);;PDF files (*.pdf)"
         selected_filter = "CSV files (*.csv)" if file_format == "csv" else "PDF files (*.pdf)"
-        destination, selected_filter = QFileDialog.getSaveFileName(
-            self,
-            "Save inventory report",
-            suggested,
-            filters,
-            selected_filter,
-        )
+        try:
+            destination, selected_filter = self._choose_save_destination(
+                "Save inventory report",
+                suggested,
+                ["CSV files (*.csv)", "PDF files (*.pdf)"],
+                selected_filter=selected_filter,
+                default_suffix=extension.lstrip("."),
+            )
+        except Exception as error:
+            logging.getLogger("offline_store_manager").exception(
+                "Could not open inventory save dialog"
+            )
+            QMessageBox.critical(self, "Export failed", str(error))
+            return
         if not destination:
             return
 
@@ -1913,19 +1991,54 @@ class ExportImportPage(QWidget):
             return
 
         suggested = f"offline_store_backup_{datetime.now().astimezone():%Y%m%d_%H%M%S}.db"
-        destination, _ = QFileDialog.getSaveFileName(
-            self,
-            "Export complete database",
-            suggested,
-            "SQLite database (*.db)",
-        )
+        try:
+            destination, _ = self._choose_save_destination(
+                "Export complete database",
+                suggested,
+                ["SQLite database (*.db)"],
+                selected_filter="SQLite database (*.db)",
+                default_suffix="db",
+            )
+        except Exception as error:
+            logging.getLogger("offline_store_manager").exception(
+                "Could not open database save dialog"
+            )
+            QMessageBox.critical(self, "Database export failed", str(error))
+            return
         if not destination:
             return
         target = Path(destination).expanduser().with_suffix(".db")
 
         try:
             source = self._active_database_path()
-            saved = db.backup_database(source, target)
+            if target.exists():
+                answer = QMessageBox.question(
+                    self,
+                    "Replace existing backup?",
+                    f"The file already exists:\n{target}\n\nReplace it?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
+                )
+                if answer != QMessageBox.StandardButton.Yes:
+                    return
+                # Create and validate a new backup beside the destination, then
+                # atomically replace the old file only after backup succeeds.
+                import os
+                import tempfile
+                handle, temporary_name = tempfile.mkstemp(
+                    prefix=f".{target.stem}_", suffix=".partial.db", dir=target.parent
+                )
+                os.close(handle)
+                temporary = Path(temporary_name)
+                temporary.unlink(missing_ok=True)
+                try:
+                    saved_temp = db.backup_database(source, temporary)
+                    saved_temp.replace(target)
+                    saved = target
+                finally:
+                    temporary.unlink(missing_ok=True)
+            else:
+                saved = db.backup_database(source, target)
         except Exception as error:
             logging.getLogger("offline_store_manager").exception(
                 "Full database export failed"
