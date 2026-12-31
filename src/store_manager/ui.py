@@ -82,7 +82,10 @@ QLabel#pageTitle {
     color: #3E2522;
 }
 QLabel#muted {
-    color: #8C6E63;
+    color: #76584E;
+    background: transparent;
+    border: none;
+    padding: 0;
 }
 QFrame#sidebar QLabel#muted {
     color: #FFE0B2;
@@ -1588,6 +1591,9 @@ class ProfitPage(QWidget):
         count_layout.setContentsMargins(14, 12, 14, 12)
         count_title = QLabel("Transactions")
         count_title.setObjectName("muted")
+        count_title.setStyleSheet(
+            "color: #76584E; background: transparent; border: none; padding: 0;"
+        )
         self.transaction_count_label = QLabel("Sales: 0  ·  Refunds: 0")
         self.transaction_count_label.setWordWrap(True)
         self.transaction_count_label.setStyleSheet("font-size: 12pt; font-weight: 650;")
@@ -1632,6 +1638,10 @@ class ProfitPage(QWidget):
         layout.setSpacing(6)
         title_label = QLabel(title)
         title_label.setObjectName("muted")
+        # Explicitly clear inherited QFrame card borders from the metric label.
+        title_label.setStyleSheet(
+            "color: #76584E; background: transparent; border: none; padding: 0;"
+        )
         value_label = QLabel("0.00 DA")
         value_label.setWordWrap(True)
         value_label.setStyleSheet(
